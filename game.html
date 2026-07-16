@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>梦回律典 · 法制史穿越记</title>
+<style>
+  :root{
+    --paper:#f5ecd8; --paper2:#efe3c8; --ink:#2b2620; --ink2:#5a5044;
+    --seal:#a83232; --seal2:#8a2626; --gold:#9c7b2f; --ok:#3e7a4e; --bad:#a83232;
+    --card:#fbf5e6; --border:#c9b98f;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:#1d1a15; --paper2:#26221b; --ink:#e8ddc8; --ink2:#b5a88e;
+      --seal:#d9695f; --seal2:#c05248; --gold:#cfa84a; --ok:#7dc08c; --bad:#e08a82;
+      --card:#2b261e; --border:#57503f;
+    }
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:"Songti SC","Noto Serif SC","STSong",serif;
+    background:var(--paper); color:var(--ink); min-height:100vh;
+    background-image:radial-gradient(ellipse at 20% 0%, var(--paper2) 0%, transparent 55%),
+                     radial-gradient(ellipse at 90% 100%, var(--paper2) 0%, transparent 45%);
+    line-height:1.85;
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:20px 18px 60px}
+  /* ---------- top bar ---------- */
+  .hud{display:none;align-items:center;gap:14px;padding:10px 14px;margin-bottom:18px;
+    background:var(--card);border:1px solid var(--border);border-radius:10px;
+    font-size:.92rem;flex-wrap:wrap}
+  .hud.show{display:flex}
+  .hud .stat{white-space:nowrap}
+  .hud .era-tag{margin-left:auto;color:var(--seal);font-weight:700;letter-spacing:.15em}
+  .hpbar{display:inline-block;width:86px;height:9px;background:var(--paper2);
+    border:1px solid var(--border);border-radius:5px;overflow:hidden;vertical-align:middle;margin-left:4px}
+  .hpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--seal2),var(--seal));transition:width .4s}
+  /* ---------- title screen ---------- */
+  .title-screen{text-align:center;padding-top:8vh}
+  .title-screen h1{
+    font-size:2.6rem;letter-spacing:.35em;font-weight:900;margin-bottom:6px;
+    text-shadow:0 1px 0 rgba(0,0,0,.08)}
+  .title-screen .sub{color:var(--ink2);letter-spacing:.5em;margin-bottom:34px;font-size:.95rem}
+  .seal-box{display:inline-block;border:2px solid var(--seal);color:var(--seal);
+    padding:2px 10px;border-radius:4px;font-size:.85rem;letter-spacing:.3em;margin-bottom:26px}
+  .intro-card{max-width:520px;margin:0 auto 26px;text-align:left;background:var(--card);
+    border:1px solid var(--border);border-radius:12px;padding:20px 24px;font-size:.98rem}
+  .intro-card p{margin-bottom:.7em}
+  .intro-card .you{color:var(--seal);font-weight:700}
+  input.name{font:inherit;background:var(--paper2);border:1px solid var(--border);
+    border-radius:8px;padding:8px 14px;color:var(--ink);width:200px;text-align:center;letter-spacing:.2em}
+  /* ---------- buttons ---------- */
+  .btn{display:inline-block;font:inherit;cursor:pointer;border:none;border-radius:10px;
+    background:var(--seal);color:#fff;padding:10px 34px;font-size:1.05rem;letter-spacing:.3em;
+    margin-top:20px;transition:transform .12s, background .2s}
+  .btn:hover{background:var(--seal2);transform:translateY(-1px)}
+  .btn.ghost{background:transparent;color:var(--seal);border:1.5px solid var(--seal);letter-spacing:.15em}
+  /* ---------- scene ---------- */
+  .scene{display:none}
+  .scene.show{display:block;animation:fade .5s}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .era-banner{text-align:center;margin:6px 0 20px}
+  .era-banner .era-name{font-size:1.5rem;font-weight:900;letter-spacing:.5em;color:var(--seal)}
+  .era-banner .era-line{color:var(--ink2);font-size:.86rem;letter-spacing:.2em;margin-top:2px}
+  .story{background:var(--card);border:1px solid var(--border);border-radius:12px;
+    padding:22px 24px;font-size:1.02rem;margin-bottom:18px;white-space:pre-line}
+  .story b{color:var(--seal)}
+  .prompt{font-weight:700;margin:4px 2px 12px;color:var(--ink)}
+  .choices{display:flex;flex-direction:column;gap:10px}
+  .choice{font:inherit;text-align:left;cursor:pointer;background:var(--card);
+    border:1px solid var(--border);border-radius:10px;padding:12px 16px;color:var(--ink);
+    font-size:.99rem;transition:border-color .15s, background .15s}
+  .choice:hover{border-color:var(--seal);background:var(--paper2)}
+  .choice.picked-ok{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+  .choice.picked-bad{border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+  .choice.reveal-ok{border-color:var(--ok)}
+  .choice[disabled]{cursor:default;opacity:.75}
+  /* ---------- feedback ---------- */
+  .feedback{display:none;margin-top:16px;border-radius:12px;padding:16px 20px;font-size:.96rem;
+    border:1px solid var(--border);background:var(--paper2)}
+  .feedback.show{display:block;animation:fade .4s}
+  .feedback .verdict{font-weight:900;letter-spacing:.2em;margin-bottom:6px}
+  .feedback.good .verdict{color:var(--ok)}
+  .feedback.badf .verdict{color:var(--bad)}
+  .feedback .kp{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);color:var(--ink2)}
+  .feedback .kp b{color:var(--gold)}
+  .delta{margin-top:8px;font-size:.9rem;color:var(--ink2)}
+  /* ---------- ending ---------- */
+  .ending{text-align:center;padding-top:6vh}
+  .ending h2{font-size:2rem;letter-spacing:.4em;margin-bottom:16px}
+  .rank-seal{display:inline-block;border:3px solid var(--seal);color:var(--seal);
+    font-size:1.6rem;font-weight:900;letter-spacing:.3em;padding:10px 26px;border-radius:8px;
+    transform:rotate(-4deg);margin:18px 0}
+  .ending .detail{color:var(--ink2);max-width:460px;margin:0 auto;text-align:left;
+    background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 22px;white-space:pre-line}
+  footer{text-align:center;margin-top:48px;color:var(--ink2);font-size:.8rem;letter-spacing:.1em}
+  footer a{color:var(--seal);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HUD -->
+  <div class="hud" id="hud">
+    <span class="stat">❤ 性命 <span class="hpbar"><i id="hpfill" style="width:100%"></i></span></span>
+    <span class="stat">📜 律学 <b id="score">0</b></span>
+    <span class="stat">🏛 <span id="rank">白身</span></span>
+    <span class="era-tag" id="eraTag"></span>
+  </div>
+
+  <!-- TITLE -->
+  <div class="scene show" id="titleScreen">
+    <div class="title-screen">
+      <div class="seal-box">法制史 · 互动穿越</div>
+      <h1>梦回律典</h1>
+      <div class="sub">一个法硕考生的穿越求生记</div>
+      <div class="intro-card">
+        <p>【设定】你是一名<span class="you">法律硕士考生</span>。距离联考只剩九十天，今夜你伏在《法制史》笔记上背「八议」「官当」「准五服以制罪」……不知不觉睡着了。</p>
+        <p>再睁眼时，你躺在一间陌生的茅屋里。窗外有人high声喊道：「王命传遍九州——」</p>
+        <p>你穿越到了<b>西周</b>。冥冥中有个声音告诉你：<b>只有凭法制史知识在每个朝代活下来、一路走到清末，你才能醒来赴考。</b>选错，会折损性命；选对，官运亨通，还能攒下「律学」修为。</p>
+        <p style="color:var(--ink2);font-size:.9rem">—— 你背过的每一页笔记，都是保命的东西。</p>
+      </div>
+      <div>
+        <input class="name" id="nameInput" placeholder="给主角起个名字" maxlength="8" value="">
+      </div>
+      <button class="btn" onclick="startGame()">入 梦</button>
+    </div>
+  </div>
+
+  <!-- SCENE -->
+  <div class="scene" id="sceneScreen">
+    <div class="era-banner">
+      <div class="era-name" id="eraName"></div>
+      <div class="era-line" id="eraLine"></div>
+    </div>
+    <div class="story" id="storyText"></div>
+    <div class="prompt" id="promptText"></div>
+    <div class="choices" id="choices"></div>
+    <div class="feedback" id="feedback">
+      <div class="verdict" id="verdict"></div>
+      <div id="fbStory"></div>
+      <div class="kp" id="fbKp"></div>
+      <div class="delta" id="fbDelta"></div>
+      <button class="btn" id="nextBtn" onclick="nextScene()">继 续</button>
+    </div>
+  </div>
+
+  <!-- ENDING -->
+  <div class="scene" id="endScreen">
+    <div class="ending">
+      <h2 id="endTitle"></h2>
+      <div class="rank-seal" id="endRank"></div>
+      <div class="detail" id="endDetail"></div>
+      <button class="btn" onclick="location.reload()">再入梦一次</button>
+    </div>
+  </div>
+
+  <footer>
+    据法硕联考《法制史》笔记编写 ·
+    <a href="index.html">中国法制史时间线</a> ·
+    <a href="https://github.com/QingjingChen/Chinese-Legal-History">GitHub</a>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   剧情数据：每幕 = 一个朝代场景 + 一次法制史抉择
+   kp = 考点讲解（对应笔记）
+   ============================================================ */
+const ERAS = [
+{ name:"西周", line:"礼乐征伐自天子出 · 公元前1046—前771",
+  scenes:[
+  { story:`你在镐京落了脚，因为识文断字，被一户士人家请去做「宾相」，帮着张罗少主人的婚事。
+老管家掰着指头对你说：「纳采、问名都行过了，昨日占卜得吉，也已遣人告知女家。」他凑近你，低声问：「先生，接下来该行哪一礼？可千万不能乱了次序，失了礼数。」`,
+    prompt:"六礼已行至「纳吉」，下一步是——",
+    choices:[
+      {t:"请期——赶紧定成婚的日子",ok:false},
+      {t:"纳征——遣使者向女家送聘财",ok:true},
+      {t:"亲迎——让少主人亲自去接新妇",ok:false},
+      {t:"再问名一次，以示郑重",ok:false}],
+    okStory:"你从容答道：「纳吉之后，当行纳征。」老管家抚掌大笑，赏了你一串贝币。婚事如仪而成，你在镐京有了名声。",
+    badStory:"次序一乱，女家以「失礼」为由拒了婚。主家迁怒于你，把你赶出门去，你在寒风里丢了半条命。",
+    kp:"<b>【考点·西周婚姻六礼】</b>纳采→问名→纳吉→纳征→请期→亲迎。「纳征」即男家向女家送交聘财，婚约正式成立，故又称「纳币」。六礼是判断婚姻成立与否的形式要件。"},
+  { story:`你被荐入司寇属下当差。今日堂上审一桩窃盗案：嫌疑人应答时言语支吾、前后矛盾，面色涨红，呼吸急促，眼神四处游移，听到关键处竟装作没听见。
+老狱吏捻着胡子问你：「后生，你看此人有诈无诈？依我西周成法，该从何处断其真伪？」`,
+    prompt:"你想起笔记里的一页——这套察言观色的审判方法是：",
+    choices:[
+      {t:"「五听」——辞听、色听、气听、耳听、目听",ok:true},
+      {t:"「神明裁判」——牵头牛来踩他",ok:false},
+      {t:"「春秋决狱」——引经义论其心",ok:false},
+      {t:"「三刺」——先问问群臣百姓",ok:false}],
+    okStory:"你答：「以五声听狱讼，求民情。辞、色、气、耳、目，五者相参。」老狱吏眼睛一亮：「好小子，是懂行的。」自此断案常带着你。",
+    badStory:"「春秋决狱？那是什么？」老狱吏皱眉——你说的是几百年后汉儒的办法，此刻还没出世。众人疑你妖言，你挨了一顿板子。",
+    kp:"<b>【考点·五听】</b>西周审判中依「辞听、色听、气听、耳听、目听」观察当事人陈述时的神态以判断真伪，是中国古代司法心理学的萌芽。注意与汉代「春秋决狱」区分时代。"},
+  { story:`邻家汉子想休妻，闹到里正处。你听了缘由：那妇人无子，按「七出」似乎休得；可你又打听到，妇人的娘家父母俱亡、兄弟离散，被休之后天地之大竟无处可归。
+里正见你懂律法，把难题丢给你：「先生说说，这妻，休得休不得？」`,
+    prompt:"依西周婚姻解除的规矩，你的判断是——",
+    choices:[
+      {t:"休得。「无子」列于七出，于礼有据",ok:false},
+      {t:"休不得。「有所娶无所归」，属三不去",ok:true},
+      {t:"休得，但夫家须赔偿聘财",ok:false},
+      {t:"报官府判决，民间不得自行休妻",ok:false}],
+    okStory:"你朗声道：「妇有所娶无所归者，不去！七出须让位于三不去。」里正点头照办，妇人对你千恩万谢。此事传开，人称你「知礼君子」。",
+    badStory:"妇人被休后流落野外，冻馁而亡。乡人皆怨你断得刻薄，你名声大坏，夜里被人打了闷棍。",
+    kp:"<b>【考点·七出三不去】</b>七出：不顺父母、无子、淫、妒、恶疾、多言、盗窃。三不去：有所娶无所归不去；与更三年丧不去；前贫贱后富贵不去。三不去是对夫权休妻的限制。"}
+]},
+{ name:"秦", line:"海内为郡县 · 法令由一统 · 公元前221—前207",
+  scenes:[
+  { story:`一觉醒来，镐京变成了咸阳。你因通晓文书，被征为里中小吏。
+今日案上一桩案子：一个少年偷了邻家桑叶，值不过一钱。差役量了他的身高——<b>六尺整，未盈六尺五寸</b>。众吏争论该不该治罪，都看向你这个「读过书」的。`,
+    prompt:"依秦律，这个身高六尺的少年——",
+    choices:[
+      {t:"当论罪。秦法严苛，虽小罪必罚",ok:false},
+      {t:"不当论罪。未盈六尺五寸即未成年，不负刑事责任",ok:true},
+      {t:"减半处罚，罚金了事",ok:false},
+      {t:"看他年龄满不满十六岁",ok:false}],
+    okStory:"你引《法律答问》：「甲小未盈六尺……不当论。」上官验看律文，果然如此，夸你「明法」。少年家人送来一篮鸡蛋。",
+    badStory:"少年被罚作苦役，其父不服上告。郡里复核：秦以身高定刑事责任，六尺未盈六尺五寸不当论。你以「不直」（判罪不公）被论处，掉了层皮。",
+    kp:"<b>【考点·秦以身高定刑事责任】</b>秦律以身高为承担刑事责任的标准：男六尺五寸、女六尺二寸（约合今1.38米）为成年，未达标准者犯罪不负或减轻刑事责任。注意：是身高，不是年龄——年龄标准是后世的事。"},
+  { story:`同舍的老吏「喜」私下找你，愁眉苦脸：他的侄子借了官府的器物，一时糊涂带着东西跑了，如今躲在山里不敢回来。
+「若被捕获（『得』），必是重罪。」喜叹气，「你说，这孩子还有活路吗？」`,
+    prompt:"你想起秦律对「自出」「自告」的规定，建议——",
+    choices:[
+      {t:"让他主动回来自首，可以从轻",ok:true},
+      {t:"躲下去，秦律没有追诉时效",ok:false},
+      {t:"托关系花钱赎罪，破财免灾",ok:false},
+      {t:"改名换姓逃去楚地",ok:false}],
+    okStory:"侄子听劝「自出」，果然从轻发落，只罚了些劳役。喜对你感激不尽，把秦律竹简借你抄了个遍——你的律学大进。",
+    badStory:"侄子继续亡匿，月余后被捕（「得」），数罪并罚，发为城旦。喜心灰意冷，再不理你。",
+    kp:"<b>【考点·秦律自首从轻】</b>秦律区分「自出」「自告」（自首）与「得」（被捕获）：主动自首者从轻处罚。携带所借公物外逃后主动自首的，也按自首从轻处理。这是自首制度的早期形态。"},
+  { story:`集市上两个人扭打到官府：一个说对方「故意」砸了他的陶器摊，一个喊冤说是被人群挤倒纯属失手。
+上官问你：「秦律里，故意与过失，各叫什么？处刑有别否？」满堂吏员竖起耳朵——答对了，你就是狱掾的不二人选。`,
+    prompt:"你挺直腰板答道——",
+    choices:[
+      {t:"故意称「端」，过失称「不端」；端者重，不端者轻",ok:true},
+      {t:"故意称「眚」，过失称「非眚」",ok:false},
+      {t:"秦律不分故意过失，一律同罪",ok:false},
+      {t:"故意称「非眚」，过失称「眚」",ok:false}],
+    okStory:"「彩！」上官拍案，「正是『端』与『不端』。」你升为狱掾，管一县刑狱文书。穿越以来，第一次有了官身。",
+    badStory:"「眚与非眚是《尚书》里周人的说法！」上官摇头，「本官问的是秦律。」你与狱掾之位失之交臂，还被同僚讥笑半月。",
+    kp:"<b>【考点·端与不端】</b>秦律重视故意（「端」）与过失（「不端」）的区别：故意犯罪处刑从重，过失从轻。西周的类似概念是「眚」（过失）与「非眚」（故意），两套术语常放在一起考辨析。"}
+]},
+{ name:"汉", line:"德主刑辅 · 引经决狱 · 公元前202—220",
+  scenes:[
+  { story:`时空又是一晃，你成了长安县的决曹掾。
+今日拿到一宗案卷：某乙犯了盗铸钱之罪潜逃，他的儿子明知父亲藏身之处，却守口如瓶，还偷偷送饭。差役请示：这儿子「匿父」，要不要一并治罪？`,
+    prompt:"你翻开汉律（宣帝诏），提笔批道——",
+    choices:[
+      {t:"子匿父，勿论——亲亲得相首匿，卑幼匿尊长不负刑责",ok:true},
+      {t:"知情不举，与犯人同罪",ok:false},
+      {t:"杖五十，以儆效尤",ok:false},
+      {t:"父子连坐，一并下狱",ok:false}],
+    okStory:"批文上呈，太守览毕称善：「父为子隐，子为父隐，直在其中——此子有孝行，勿论。」你以「明于经义」得了嘉奖。",
+    badStory:"你把孝子下了狱，儒生们哗然，联名告到太守处：「宣帝早有诏：子首匿父母勿坐！」你被斥「不通经义」，降职罚俸。",
+    kp:"<b>【考点·亲亲得相首匿】</b>汉宣帝时确立：卑幼隐匿尊长（子匿父母、妻匿夫、孙匿祖父母）不负刑事责任；尊长匿卑幼，死刑案件须上请廷尉。它是儒家「父子相隐」伦理法律化的标志，直接影响唐律「同居相为隐」。"},
+  { story:`一桩奇案送到郡里：甲的父亲与人斗殴，对方拔刀，甲情急抄起木棍去救父，黑暗中一棍下去，竟误伤了自己父亲。
+按律，「殴父」当枭首。属吏们面面相觑。恰逢大儒来郡讲学，太守请他断此案。大儒引《春秋》许止进药之义：「君子原心，赦而不诛。」`,
+    prompt:"大儒用的这种断案方法，你在笔记里背过——",
+    choices:[
+      {t:"春秋决狱：以经义断狱，论心定罪",ok:true},
+      {t:"秋冬行刑：顺天时而杀",ok:false},
+      {t:"录囚：上级复核疑案",ok:false},
+      {t:"五听：察言观色定案",ok:false}],
+    okStory:"你在旁补了一句：「志善而违于法者免，志恶而合于法者诛。」大儒惊喜回头：「后生可畏！」收你做了记名弟子。甲免死，孝名传于乡里。",
+    badStory:"你嘟囔了一句「这不是徇私枉法吗」，被大儒听见，当众考问经义，你张口结舌，沦为郡中笑柄。",
+    kp:"<b>【考点·春秋决狱】</b>汉代董仲舒倡导以《春秋》等儒家经义作为判案依据，核心是「论心定罪」（原心定罪）：本其事而原其志，志邪者不待成，志善而违于法者免。它是法律儒家化的开端，也为司法擅断留了口子。"}
+]},
+{ name:"魏晋南北朝", line:"礼律并举 · 律学昌明 · 220—589",
+  scenes:[
+  { story:`乱世流离，你辗转到了洛阳，在廷尉府做书佐。
+今日府里炸了锅：当朝一位列侯纵奴伤人，苦主告到官府。年轻的廷尉正撸起袖子就要发签拿人，老廷尉监一把按住他，回头看你：「书佐熟读律文，你说——此等人物，我们动得吗？」`,
+    prompt:"列侯属「八议」中的议贵。依律，普通司法机构——",
+    choices:[
+      {t:"无权径行审理，须先奏报，由大臣议其所犯，皇帝裁决减免",ok:true},
+      {t:"照常审理，王子犯法与庶民同罪",ok:false},
+      {t:"可以审，但只能判笞杖，不能判徒流",ok:false},
+      {t:"移交宗正寺审理",ok:false}],
+    okStory:"案子依「八议」程序上奏，朝廷议罪后夺其封邑一县。廷尉府上下无人获咎，老廷尉监拍着你的肩：「你救了满府的乌纱。」",
+    badStory:"廷尉正径自锁拿列侯，反被扣上「凌辱贵戚」的罪名。满府连坐，你也挨了鞭子——这个时代，贵族官僚犯罪有法定特权，硬碰是要粉身碎骨的。",
+    kp:"<b>【考点·八议】</b>源于西周「八辟之议」，<b>曹魏正式入律</b>。八种人（亲、故、贤、能、功、贵、勤、宾）犯罪，普通司法机构无权审理，须「议其所犯」奏请皇帝裁决减免。是特权法公开化、法律儒家化的标志。"},
+  { story:`你调任地方州府。同一天收到两宗人伤案：
+其一，兄长殴伤胞弟；其二，另一家是弟弟殴伤兄长。伤势相当，都是期亲之间。主簿提笔就要「同伤同罚」，你连忙拦住——晋律新立了一条原则，正管这种案子。`,
+    prompt:"依「准五服以制罪」，这两案应当——",
+    choices:[
+      {t:"弟殴兄从重，兄殴弟从轻——卑犯尊，服制愈近处罚愈重",ok:true},
+      {t:"同伤同罚，法律面前人人平等",ok:false},
+      {t:"兄殴弟从重——以大欺小，更应严惩",ok:false},
+      {t:"都是家务事，调解了事，不必用刑",ok:false}],
+    okStory:"你分判两案，引服制说理，州刺史批：「深得《晋律》『峻礼教之防』之旨。」你被举为主管刑狱的参军。",
+    badStory:"「同伤同罚」的判词被驳回，上官批语冷冰冰：「不知服制，安敢断狱？」你降回书佐，重抄一年案卷。",
+    kp:"<b>【考点·准五服以制罪】</b>《晋律》首立：亲属相犯，据五等丧服（斩衰、齐衰、大功、小功、缌麻）定罪量刑。以尊犯卑，服制愈近处罚愈轻；以卑犯尊，服制愈近处罚愈重；亲属间财产侵犯则服制愈近处罚愈轻。法律儒家化的重要标志。"},
+  { story:`北朝。你已是一方司法佐官。一名死囚的卷宗让你停了笔：此人斗殴杀人，论罪当死，但他家中<b>老母年过七十</b>，无其他成年子孙，旁无期亲，老人全靠他一人奉养。
+狱卒说：「杀了他，那老太太就是活活饿死。」你想起北魏新出的一项制度。`,
+    prompt:"你决定援引——",
+    choices:[
+      {t:"存留养亲：具状上请，暂留其奉养老母，母终后再执行",ok:true},
+      {t:"八议：议其孝行，直接免死",ok:false},
+      {t:"赦免：法外施恩，当场放人",ok:false},
+      {t:"照律处决：法不容情",ok:false}],
+    okStory:"上请获准，死囚戴罪养母。老人临终拉着你的手连连叩谢。此案被载入州志，你以「仁恕明法」闻名北地。",
+    badStory:"你按「八议」免了他的死罪——被上司驳斥：「一介平民，议什么议？八议是贵族官僚的特权！」你判了个「出罪」（重罪轻判），险些反坐。",
+    kp:"<b>【考点·存留养亲】</b>北魏创立：犯死罪者，若祖父母、父母年七十以上、无成人子孙、旁无期亲，可具状上请，留养其亲，亲终后再执行（流刑则鞭笞后留养）。是法律家族化、伦常化的体现。注意与八议（贵族官僚特权）区分适用对象。"}
+]},
+{ name:"唐", line:"一准乎礼 · 得古今之平 · 618—907",
+  scenes:[
+  { story:`盛世长安。你科举入仕，官拜大理寺丞——真正的中央司法官了。
+夜审一案：某坊百姓家夜半有人破门而入，主人惊起搏斗，失手将闯入者打成重伤。检遍《唐律》，只有「夜无故入人家，主人登时杀死者勿论」的条文，偏偏没有「致伤」怎么办的规定。同僚犯了难：「无正条，这可怎么判？」`,
+    prompt:"你微微一笑，想起《名例》中的类推原则——",
+    choices:[
+      {t:"举重以明轻：杀死尚且勿论，致伤更不当论罪",ok:true},
+      {t:"无正条即不能判，奏请皇帝定夺",ok:false},
+      {t:"比照斗殴伤人，判主人徒一年",ok:false},
+      {t:"举轻以明重：从重判处",ok:false}],
+    okStory:"「诸断罪而无正条，其应出罪者，举重以明轻。」你落笔如飞。判词呈上，大理寺卿击节称赏：「此判可入《疏议》为例！」",
+    badStory:"你判主人徒一年。复核时被驳：「杀死尚勿论，致伤反获罪？岂有此理！」你以「入罪」（轻罪重判）被追责，降官一级。",
+    kp:"<b>【考点·唐律类推原则】</b>《名例》：「诸断罪而无正条，其应出罪者，则举重以明轻；其应入罪者，则举轻以明重。」出罪往轻比、入罪往重比，方向不能搞反。《疏议》正是以「夜半闯入致伤」为「举重以明轻」的例子。"},
+  { story:`一日，中书省来了位同年，悄悄塞给你一份文书：「圣上前日为某案发过一道敕，与今日你手头这案子情形相仿。引这道敕断案，上头高兴，你我都有好处。」
+你捏着那道敕，想起《断狱》里的一条律文，后背微微发凉。`,
+    prompt:"你的选择是——",
+    choices:[
+      {t:"婉拒。敕未经立法程序上升为「永格」，不得引为「后比」；断罪必须具引律令格式正文",ok:true},
+      {t:"引敕断案。皇帝的话还能有错？",ok:false},
+      {t:"两个都引，双保险",ok:false},
+      {t:"把案子推给同僚去判",ok:false}],
+    okStory:"你正色道：「诸断罪皆须具引律令格式正文，违者笞三十。」同年悻悻而去。数月后引敕断案的另一位官员果然被御史弹劾，你却因「守法不阿」简在帝心。",
+    badStory:"你引敕断了案。次年御史台清查，认定你「任意引用致断罪有出入」，以故意出入人罪论——反坐！你被贬去岭南，一路瘴气，性命去了大半。",
+    kp:"<b>【考点·唐代法官责任制度】</b>断罪须具引律、令、格、式正文，违者笞三十；皇帝一时一事的敕令未经上升为「永格」者不得引为「后比」。任意引用致出入人罪：故意者反坐，过失者减三至五等。另有同职连署制度，共同审判、共担错判之责。"},
+  { story:`你外放广州做官。港口蕃舶云集，蕃坊里各国商人杂居。
+今日坊正来报：两个<b>新罗商人</b>在坊内斗殴成讼。通事（翻译）问你：「使君，这案子是依咱大唐律判，还是依新罗人自己的规矩判？」`,
+    prompt:"依《唐律》「化外人相犯」条——",
+    choices:[
+      {t:"同类自相犯者，各依本俗法——依新罗法断",ok:true},
+      {t:"在大唐地界，一律依唐律",ok:false},
+      {t:"送回新罗国审理",ok:false},
+      {t:"让蕃坊自己私了，官府不管",ok:false}],
+    okStory:"你依其本俗法断案，蕃商心服口服，坊中传为佳话，海贸愈盛。市舶司考评你「绥抚有方」。",
+    badStory:"你强用唐律，蕃商不服，聚众喧哗，惊动节度使。幕僚提醒你：「化外人同类自相犯者，各依本俗法；异类相犯者，方以法律论。」你自请罚俸了事。",
+    kp:"<b>【考点·化外人相犯】</b>《唐律·名例》：化外人「同类自相犯者，各依本俗法；异类相犯者，以法律论」——同国籍适用其本国法（属人主义），不同国籍适用唐律（属地主义）。体现唐朝的开放与立法技术，常与清末「领事裁判权」对比出题。"}
+]},
+{ name:"宋", line:"事为之防 · 曲为之制 · 960—1279",
+  scenes:[
+  { story:`汴京。你在刑部当差。
+法场之上，一名死囚突然嘶声大喊：「冤枉——我要翻供！」监斩官脸色铁青：「刀都举起来了，还翻什么翻！」围观百姓议论纷纷。你作为刑部来的监刑官，必须当场表态。`,
+    prompt:"依宋朝的「翻异别勘」制度，你应当——",
+    choices:[
+      {t:"暂停行刑，移交其他司法官（或别司）重新审理",ok:true},
+      {t:"照斩不误，翻供是死囚常用伎俩",ok:false},
+      {t:"打回原审衙门，让原法官再审一次",ok:false},
+      {t:"当场重审，你亲自问",ok:false}],
+    okStory:"你喝令刀下留人，案移别司重勘——果然查出原审屈打成招，真凶另有其人。囚犯家人为你立了长生牌位，官家（皇帝）也闻知了你的名字。",
+    badStory:"人头落地三日后，真凶在邻州落网。舆论大哗：「宋法明明有翻异别勘！」你作为监刑官难辞其咎，被夺两官，发配远恶军州安置。",
+    kp:"<b>【考点·翻异别勘】</b>宋代：犯人翻供（「翻异」）且所翻情节关系重大的，案件须改由<b>别的司法官或别的司法机关</b>重审（「别勘」），不得由原审官再审。是宋代慎刑、防冤的特色制度。"},
+  { story:`同僚的孩子要考「明法科」，捧着一部崭新刊印的法典来请教你：「先生，都说本朝这部法典了不得，您给讲讲它的来历？」
+你摩挲着书页上工整的雕版字，心中感慨——这书的名字你在笔记里画过三道红线。`,
+    prompt:"这部宋朝的基本法典是——",
+    choices:[
+      {t:"《宋刑统》：仿唐宣宗《大中刑律统类》体例，中国历史上第一部刊印颁行的法典",ok:true},
+      {t:"《宋六典》：仿《唐六典》而作",ok:false},
+      {t:"《庆元条法事类》：宋初就有的综合法典",ok:false},
+      {t:"《洗冤集录》：断案必备",ok:false}],
+    okStory:"你讲得头头是道：「律后附敕令格式，分门别类，谓之『刑统』。」孩子后来果然高中明法科，逢人便说是你启的蒙。",
+    badStory:"你张冠李戴，把南宋的《庆元条法事类》说成了宋初法典，被明法科的考官朋友当面纠正，好不尴尬。",
+    kp:"<b>【考点·宋刑统】</b>《宋刑统》（963年）沿袭唐宣宗《大中刑律统类》「刑统」体例：以律为主，律后附敕令格式。它是中国历史上<b>第一部刊印颁行</b>的法典。「大中刑律统类→宋刑统」的渊源线索是高频考点。"}
+]},
+{ name:"明", line:"重典治国 · 明刑弼教 · 1368—1644",
+  scenes:[
+  { story:`再睁眼，你已在应天府（南京）刑部观政。
+主事丢来一宗案卷：某人的行为明显有害，可翻遍《大明律》，竟<b>没有正条</b>可以适用。主事考你：「唐律遇到无正条，有『举重明轻、举轻明重』。我大明律，又当如何？」`,
+    prompt:"你答——",
+    choices:[
+      {t:"引律比附：援引最相近的律条比附定罪，再层报刑部议定奏闻",ok:true},
+      {t:"与唐律相同，举重明轻举轻明重",ok:false},
+      {t:"无正条即无罪，径行释放",ok:false},
+      {t:"由承审官自由裁量，判多重都行",ok:false}],
+    okStory:"「凡律令该载不尽事理，若断罪无正条，引律比附，应加应减，定拟罪名，转达刑部议定奏闻。」你一字不差。主事颔首：「背得熟。不过记住——比附之权大，最易生司法擅断之弊。」",
+    badStory:"你答了唐律那一套。主事摇头：「明律是『比附』，且须报刑部议定奏闻——比唐律的类推更宽，法官擅断之弊也更大。这正是两朝之别，考卷上最爱出。」",
+    kp:"<b>【考点·明律比附】</b>明律：「断罪无正条，引律比附，应加应减，定拟罪名，转达刑部议定奏闻。」与唐律「举重以明轻、举轻以明重」相比，比附给法官的自由裁量权更大，助长司法擅断。唐明对比是常考点。"},
+  { story:`你外放做知县。师爷抱来一摞账册诉苦：「田赋收米、徭役征人、杂税收布收绢，名目上百，胥吏上下其手，百姓苦不堪言。」
+恰逢朝廷推行新的赋役法，公文已到案头。你展开一看，笑了——这不是笔记里背过的那个「货币税转折点」吗。`,
+    prompt:"这项把赋役合并、折银征收的改革是——",
+    choices:[
+      {t:"一条鞭法：赋役合并、折成白银、按土地人丁征收、官收官解",ok:true},
+      {t:"两税法：分夏秋两季征收",ok:false},
+      {t:"租庸调法：有田则有租，有身则有庸",ok:false},
+      {t:"摊丁入亩：丁银并入田赋",ok:false}],
+    okStory:"你雷厉风行推行一条鞭法，胥吏没了做手脚的缝隙，县库反而充盈。考满之日，百姓沿街相送。吏部考评：「卓异」。",
+    badStory:"你嘴里念着「两税法」，师爷小声提醒：「东翁，两税法是唐朝杨炎的旧事……本朝这个叫一条鞭法。」满堂胥吏憋笑憋得辛苦，你的官威碎了一地。",
+    kp:"<b>【考点·一条鞭法】</b>明中后期推行：将田赋、杂税、差役合并统一征收，折成白银，按土地和人丁多少征收，官收官解。意义：中国赋役史上的重大变革——从实物税转向货币税，从对人税转向对物税，人身依附关系松弛。对比：唐两税法（780年，杨炎，量出制人，夏秋两征）。"}
+]},
+{ name:"清末", line:"数千年未有之大变局 · 1840—1912",
+  scenes:[
+  { story:`最后一站，你落在了上海道台衙门，做通商事务文案。
+一桩人命案摆上桌：一名<b>英国商人</b>在租界殴毙华人苦力。苦主家属跪在衙门外哭天抢地，道台却背着手长叹：「此案……本衙门审得了吗？」师爷们鸦雀无声，都看向你。`,
+    prompt:"依1843年《中英五口通商章程》确立的制度，此案——",
+    choices:[
+      {t:"中国官府无权审理，英人由英国领事依英国法审断——此即领事裁判权",ok:true},
+      {t:"在中国地界杀中国人，当然依《大清律例》审",ok:false},
+      {t:"援引唐律「化外人异类相犯以法律论」，依中国法审",ok:false},
+      {t:"中英会审，各派一名法官",ok:false}],
+    okStory:"你答得没错，但心口堵得慌——凶手被领事「按英律」轻判了事。道台看着你惨笑：「读书人，记住这份屈辱。这就是为什么要修律，要收回法权。」这一夜你在笔记上重重写下「司法主权」四个字。",
+    badStory:"你搬出唐律「化外人」条据理力争，英国领事一纸照会拍在道台脸上：条约在此。道台替你顶了罪，你被革了差事——弱国无外交，旧律条抵不过不平等条约。",
+    kp:"<b>【考点·领事裁判权】</b>1843年《中英五口通商章程》及《虎门条约》正式确立：外国人在华犯罪由其本国领事依其本国法审理，中国司法主权遭到严重破坏。注意与唐代「化外人相犯」对比：唐是主权国家的主动立法，清末是不平等条约的强加。收回领事裁判权成为清末修律的直接动因之一。"},
+  { story:`数年后，你被荐入修订法律馆，在一位主持修律的大臣手下做事。馆内正为一部新刑律草案吵得不可开交：礼教派痛斥「无夫奸不入罪是败坏纲常」，法理派坚持「刑律当采世界通例」。
+深夜，大臣揉着眉心问你：「你说，我们呕心沥血修的这部律，在史书上会算个什么？」`,
+    prompt:"这部《大清新刑律》在中国法制史上的地位是——",
+    choices:[
+      {t:"中国历史上第一部近代意义上的专门刑法典",ok:true},
+      {t:"中国第一部宪法",ok:false},
+      {t:"只是《大清律例》的修订版，换汤不换药",ok:false},
+      {t:"第一部民刑合一的法典",ok:false}],
+    okStory:"「它打破了诸法合体，采罪刑法定，分总则分则，定新五刑——纵然生不逢时，也是数千年法制的转身之作。」大臣久久无言，最后道：「有你这句话，老夫瞑目了。」\n窗外天光大亮。你眼前一黑——",
+    badStory:"你说「换汤不换药」，大臣勃然变色：「新律废酷刑、采罪刑法定、民刑分离，岂是换汤不换药！」你被逐出法律馆。流落街头之际，眼前忽然一黑——",
+    kp:"<b>【考点·大清新刑律】</b>1911年颁布，中国历史上<b>第一部近代意义的专门刑法典</b>：抛弃诸法合体，采总则/分则结构，确立罪刑法定，规定新五刑（死刑、无期徒刑、有期徒刑、拘役、罚金）。修律过程中引发「礼法之争」。虽因清亡未及施行，却深刻影响民国立法。"}
+]}
+];
+
+/* ============================================================ 游戏状态 */
+const RANKS = ["白身","从九品·主簿","正八品·县丞","正七品·县令","从六品·通判","正五品·郎中","从四品·少卿","正三品·大理寺卿"];
+let S = null;
+
+function startGame(){
+  const name = document.getElementById("nameInput").value.trim() || "无名考生";
+  S = {name, hp:100, score:0, rankIdx:0, era:0, scene:0, correct:0, total:0};
+  document.getElementById("titleScreen").classList.remove("show");
+  document.getElementById("hud").classList.add("show");
+  document.getElementById("sceneScreen").classList.add("show");
+  renderScene();
+}
+
+function curScene(){ return ERAS[S.era].scenes[S.scene]; }
+
+function renderHud(){
+  document.getElementById("hpfill").style.width = Math.max(S.hp,0)+"%";
+  document.getElementById("score").textContent = S.score;
+  document.getElementById("rank").textContent = RANKS[S.rankIdx];
+  document.getElementById("eraTag").textContent = ERAS[S.era].name;
+}
+
+function renderScene(){
+  renderHud();
+  const era = ERAS[S.era], sc = curScene();
+  document.getElementById("eraName").textContent = era.name;
+  document.getElementById("eraLine").textContent = era.line;
+  document.getElementById("storyText").innerHTML = sc.story.replaceAll("{name}", S.name);
+  document.getElementById("promptText").textContent = sc.prompt;
+  const box = document.getElementById("choices");
+  box.innerHTML = "";
+  // 洗牌选项
+  const idx = sc.choices.map((_,i)=>i);
+  for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]];}
+  idx.forEach(i=>{
+    const c = sc.choices[i];
+    const b = document.createElement("button");
+    b.className = "choice";
+    b.textContent = c.t;
+    b.onclick = ()=>pick(b, c.ok, box);
+    box.appendChild(b);
+  });
+  document.getElementById("feedback").className = "feedback";
+}
+
+function pick(btn, ok, box){
+  S.total++;
+  [...box.children].forEach(b=>{ b.disabled = true; });
+  const sc = curScene();
+  const fb = document.getElementById("feedback");
+  const dHp = ok? 0 : -22, dScore = ok? 12 : 3;
+  if(ok){ S.correct++; btn.classList.add("picked-ok"); }
+  else{
+    btn.classList.add("picked-bad");
+    [...box.children].forEach(b=>{ if(sc.choices.some(c=>c.ok && c.t===b.textContent)) b.classList.add("reveal-ok"); });
+  }
+  S.hp += dHp; S.score += dScore;
+  document.getElementById("verdict").textContent = ok? "✓ 断得好！" : "✗ 断错了……";
+  fb.classList.add(ok? "good":"badf");
+  document.getElementById("fbStory").innerHTML = (ok? sc.okStory : sc.badStory).replaceAll("{name}", S.name);
+  document.getElementById("fbKp").innerHTML = sc.kp;
+  document.getElementById("fbDelta").textContent =
+    (ok? `律学 +${dScore}` : `性命 ${dHp} · 律学 +${dScore}（吃一堑长一智）`);
+  fb.classList.add("show");
+  renderHud();
+  if(S.hp <= 0){
+    document.getElementById("nextBtn").textContent = "魂归何处…";
+  }
+}
+
+function nextScene(){
+  if(S.hp <= 0){ return ending(true); }
+  S.scene++;
+  if(S.scene >= ERAS[S.era].scenes.length){
+    S.era++; S.scene = 0;
+    if(S.rankIdx < RANKS.length-1) S.rankIdx++;
+    if(S.era >= ERAS.length){ return ending(false); }
+  }
+  document.getElementById("nextBtn").textContent = "继 续";
+  renderScene();
+}
+
+function ending(died){
+  document.getElementById("sceneScreen").classList.remove("show");
+  document.getElementById("hud").classList.remove("show");
+  const end = document.getElementById("endScreen");
+  end.classList.add("show");
+  const acc = S.total? Math.round(S.correct/S.total*100):0;
+  let rank, detail;
+  if(died){
+    rank = "客死异乡";
+    detail = `${S.name}倒在了${ERAS[S.era].name}的土地上，没能等到梦醒。\n\n答对 ${S.correct}/${S.total}（${acc}%），律学 ${S.score} 点。\n\n——但你死前翻过的每一页笔记都没有白费。回去把标红的考点再背一遍，重新入梦。`;
+    document.getElementById("endTitle").textContent = "梦 断";
+  }else{
+    document.getElementById("endTitle").textContent = "梦 醒";
+    if(acc >= 90){ rank = "钦点状元"; }
+    else if(acc >= 75){ rank = "进士及第"; }
+    else if(acc >= 60){ rank = "举人出身"; }
+    else{ rank = "秀才·再战"; }
+    detail = `晨光里，你从《法制史》笔记上抬起头，梦里三千年，笔下九十天。\n\n${S.name}的成绩：答对 ${S.correct}/${S.total}（${acc}%），律学 ${S.score} 点，官至${RANKS[S.rankIdx]}。\n\n从西周的六礼五听，到清末的修律变局——你亲眼见过的制度，再也不会背错了。`;
+  }
+  document.getElementById("endRank").textContent = rank;
+  document.getElementById("endDetail").textContent = detail;
+}
+</script>
+</body>
+</html>

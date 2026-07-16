@@ -4,12 +4,14 @@
 A knowledge base and training dataset for Chinese Legal History, with an interactive bilingual timeline page.
 
 **Live page:** https://qingjingchen.github.io/Chinese-Legal-History/
+**穿越游戏 / Story game:** https://qingjingchen.github.io/Chinese-Legal-History/game.html
 
 ## 内容 / Contents
 
 | 路径 | 说明 |
 |---|---|
 | `index.html` | 交互式双语时间线（八大时期、可搜索知识树、中/英切换） |
+| `game.html` | 《梦回律典》——法硕考生穿越八朝的剧情向知识游戏（20 幕，考点即剧情抉择） |
 | `source/法制史笔记.md` | 原始大纲笔记（约 45 万字符、2,789 个知识节点，1–9 级层级） |
 | `dataset/corpus.jsonl` | 结构化语料：每行一个知识节点，含层级路径、优先级、历年真题引用 |
 | `dataset/sft_messages.jsonl` | SFT 问答对（chat messages 格式，285 条） |
